@@ -1,3 +1,4 @@
+import copy
 import json
 from PyQt6 import uic
 from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox
@@ -54,6 +55,7 @@ class GameWindow(QWidget):
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+        self.pressure = copy.deepcopy(BASE_PRESSURE)
         ###########################################
         self.current_stage.setText(self.stage)
         ###########################################
@@ -291,6 +293,8 @@ class GameWindow(QWidget):
 
     def update_pulse(self):
         for char_id in HEALTH_STAGES.get(self.stage, {}):
+            if self.pulse.get(char_id) == 'Error':
+                continue
             self.pulse[char_id] += int(HEALTH_STAGES[self.stage][char_id]['pulse'])
 
     def update_tasks(self):
@@ -310,9 +314,9 @@ class GameWindow(QWidget):
             current.setGeometry(x, y, w, h)
 
     def get_pressure(self, char_id):
-        if BASE_PRESSURE[char_id] == "Error":
-            return "Error "
-        return BASE_PRESSURE[char_id] + self.depth[char_id] // 25
+        if self.pressure[char_id] == "Error":
+            return "E?r0r "
+        return self.pressure[char_id] + self.depth[char_id] // 25
 
     def update_depth(self):
         current = DEEP.get(self.stage, {})
@@ -338,5 +342,5 @@ class GameWindow(QWidget):
 
     def event_stage_17(self):
         self.deep_3.setVisible(False)
-        BASE_PRESSURE['3'] = 'Error'
+        self.pressure['3'] = 'Error'
         self.pulse['3'] = 'Error'
