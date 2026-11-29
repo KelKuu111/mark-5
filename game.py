@@ -269,10 +269,12 @@ class GameWindow(QWidget):
         self.statistic_window.about.setText(changes)
 
         # Здоровье
-        health = self.health.get(char_id, {})
         changes = self.health_text
 
         for state in STATES:
+            if self.pulse[char_id] == "Error":
+                changes = changes.replace('{state}', "Err?r")
+                break
             if self.pulse[char_id] < STATES[state]:
                 changes = changes.replace('{state}', state)
                 break
@@ -313,6 +315,8 @@ class GameWindow(QWidget):
             current.setGeometry(x, y, w, h)
 
     def get_pressure(self, char_id):
+        if BASE_PRESSURE[char_id] == "Error":
+            return "Error "
         return BASE_PRESSURE[char_id] + self.depth[char_id] // 25
 
     def update_depth(self):
@@ -336,3 +340,8 @@ class GameWindow(QWidget):
 
     def event_stage_14(self):
         self.deep_5.setVisible(False)
+
+    def event_stage_17(self):
+        self.deep_3.setVisible(False)
+        BASE_PRESSURE['3'] = 'Error'
+        self.pulse['3'] = 'Error'
