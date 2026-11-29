@@ -77,8 +77,6 @@ class GameWindow(QWidget):
         self.bg_sound.setVolume(0.05)
         self.bg_sound.setLoopCount(999999)
 
-        self.btn_deep.clicked.connect(self.deep)
-
         self.deep_5.setVisible(False)
 
         self.btn_human_1.clicked.connect(self.human)
@@ -128,9 +126,6 @@ class GameWindow(QWidget):
             self.main_menu.show()
             self.hide()
             self.close_dialogs()
-
-    def deep(self):
-        print('Измеряем глубину!')
 
     def close_dialogs(self):
         if self.text_window.isVisible():

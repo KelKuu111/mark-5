@@ -393,35 +393,6 @@
     <set>Qt::AlignmentFlag::AlignCenter</set>
    </property>
   </widget>
-  <widget class="QPushButton" name="btn_deep">
-   <property name="geometry">
-    <rect>
-     <x>360</x>
-     <y>90</y>
-     <width>120</width>
-     <height>500</height>
-    </rect>
-   </property>
-   <property name="styleSheet">
-    <string notr="true">QPushButton {
-    background: transparent;
-    border: none;
-}</string>
-   </property>
-   <property name="text">
-    <string/>
-   </property>
-   <property name="icon">
-    <iconset>
-     <normaloff>textures/deep-meter.png</normaloff>textures/deep-meter.png</iconset>
-   </property>
-   <property name="iconSize">
-    <size>
-     <width>120</width>
-     <height>500</height>
-    </size>
-   </property>
-  </widget>
   <widget class="QLabel" name="deep_1">
    <property name="geometry">
     <rect>
@@ -502,6 +473,40 @@
     <pixmap>textures/dot-5.png</pixmap>
    </property>
   </widget>
+  <widget class="QLabel" name="label_deep">
+   <property name="geometry">
+    <rect>
+     <x>360</x>
+     <y>90</y>
+     <width>120</width>
+     <height>500</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string/>
+   </property>
+   <property name="pixmap">
+    <pixmap>textures/deep-meter.png</pixmap>
+   </property>
+  </widget>
+  <zorder>bg</zorder>
+  <zorder>btn_pause</zorder>
+  <zorder>human_box</zorder>
+  <zorder>btn_text_1</zorder>
+  <zorder>btn_text_2</zorder>
+  <zorder>btn_text_4</zorder>
+  <zorder>btn_text_3</zorder>
+  <zorder>btn_info</zorder>
+  <zorder>current_stage</zorder>
+  <zorder>task_label</zorder>
+  <zorder>current_tasks_label</zorder>
+  <zorder>task_label_2</zorder>
+  <zorder>label_deep</zorder>
+  <zorder>deep_1</zorder>
+  <zorder>deep_2</zorder>
+  <zorder>deep_3</zorder>
+  <zorder>deep_4</zorder>
+  <zorder>deep_5</zorder>
  </widget>
  <resources/>
  <connections/>
