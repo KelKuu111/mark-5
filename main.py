@@ -26,8 +26,8 @@ class MainMenu(QWidget):
         self.btn_play.clicked.connect(self.start_game)
         self.btn_settings.clicked.connect(self.settings)
         self.btn_exit.clicked.connect(self.exit)
-        self.settings_window.slider_music.valueChanged.connect(self.set_volume)
-        self.settings_window.slider_sfx.valueChanged.connect(self.set_volume)
+        self.settings_window.slider_music.valueChanged.connect(self.on_music_volume)
+        self.settings_window.slider_sfx.valueChanged.connect(self.on_music_volume)
 
     def start_game(self):
         player_name = self.settings_window.edit_name.text()
