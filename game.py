@@ -310,7 +310,7 @@ class GameWindow(QWidget):
             current = getattr(self, f'deep_{idx}')
             g = current.geometry()
             x, y, w, h = g.x(), g.y(), g.width(), g.height()
-            y = 120 + current_deep[idx] // 2
+            y = 160 + current_deep[idx] // 2
             current.setGeometry(x, y, w, h)
 
     def get_pressure(self, char_id):
