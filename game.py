@@ -109,6 +109,11 @@ class GameWindow(QWidget):
         self.update_tasks()
         self.information()
 
+    def set_music_volume(self, percent):
+        self.bg_sound.setVolume(0.05 * percent[0] / 100)
+        self.show_btn_sound.setVolume(0.3 * percent[1] / 100)
+        self.click_sound.setVolume(0.5 * percent[1] / 100)
+
     def confirm_exit(self):
         reply = QMessageBox.question(
             self,
@@ -122,6 +127,7 @@ class GameWindow(QWidget):
             self.main_menu.show()
             self.hide()
             self.close_dialogs()
+            self.bg_sound.stop()
 
     def deep(self):
         print('Измеряем глубину!')
@@ -133,6 +139,8 @@ class GameWindow(QWidget):
             self.statistic_window.close()
 
     def message(self):
+        self.click_sound.play()
+
         btn = self.sender()
         char_id = btn.objectName()[-1]
 
