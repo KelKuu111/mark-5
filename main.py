@@ -27,6 +27,7 @@ class MainMenu(QWidget):
         self.btn_settings.clicked.connect(self.settings)
         self.btn_exit.clicked.connect(self.exit)
         self.settings_window.slider_music.valueChanged.connect(self.on_music_volume)
+        self.settings_window.slider_sfx.valueChanged.connect(self.on_music_volume)
 
     def start_game(self):
         player_name = self.settings_window.edit_name.text()
@@ -46,11 +47,11 @@ class MainMenu(QWidget):
             self.game_window = GameWindow(self, player_name=player_name)
         self.game_window.bg_sound.play()
         self.game_window.player_name = player_name
-        percents = [
-            self.settings_window.slider_music.value(),
-            self.settings_window.slider_sfx.value()
-        ]
-        self.game_window.set_music_volume(percents)
+
+        music = self.settings_window.slider_music.value()
+        sfx = self.settings_window.slider_sfx.value()
+
+        self.game_window.set_volume(music, sfx)
         self.game_window.show()
         self.hide()
 
@@ -62,7 +63,10 @@ class MainMenu(QWidget):
 
     def on_music_volume(self):
         if self.game_window is not None:
-            self.game_window.set_music_volume
+            music = self.settings_window.slider_music.value()
+            sfx = self.settings_window.slider_sfx.value()
+
+            self.game_window.set_volume(music, sfx)
 
     def exit(self):
         QApplication.quit()
