@@ -65,15 +65,15 @@ class GameWindow(QWidget):
         self.info_window = InfoWindow(self)
 
         self.click_sound = QSoundEffect()
-        self.click_sound.setSource(QUrl.fromLocalFile("click.wav"))
+        self.click_sound.setSource(QUrl.fromLocalFile("sfx/click.wav"))
         self.click_sound.setVolume(0.5)
 
         self.show_btn_sound = QSoundEffect()
-        self.show_btn_sound.setSource(QUrl.fromLocalFile("alert.wav"))
+        self.show_btn_sound.setSource(QUrl.fromLocalFile("sfx/alert.wav"))
         self.show_btn_sound.setVolume(0.3)
 
         self.bg_sound = QSoundEffect()
-        self.bg_sound.setSource(QUrl.fromLocalFile("background.wav"))
+        self.bg_sound.setSource(QUrl.fromLocalFile("sfx/background.wav"))
         self.bg_sound.setVolume(0.05)
         self.bg_sound.setLoopCount(-1)
         self.bg_sound.play()
