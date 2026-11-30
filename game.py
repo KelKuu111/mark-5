@@ -1,8 +1,9 @@
 import copy
 import json
 from PyQt6 import uic
-from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox
+from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox, QLabel
 from PyQt6.QtMultimedia import QSoundEffect
+from PyQt6.QtGui import QPixmap
 from PyQt6.QtCore import QUrl
 
 
@@ -51,7 +52,7 @@ class GameWindow(QWidget):
 
         self._done_events = set()
         self.player_name = player_name
-        self.stage = "18"
+        self.stage = "29"
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
@@ -344,3 +345,19 @@ class GameWindow(QWidget):
         self.deep_3.setVisible(False)
         self.pressure['3'] = 'Error'
         self.pulse['3'] = 'Error'
+
+    def event_stage_31(self):
+        self.photo_window = QWidget()
+        self.photo_window.setWindowTitle("Фото")
+        self.photo_window.resize(500, 350)
+
+        label = QLabel(self.photo_window)
+        label.setGeometry(0, 0, 500, 350)
+        label.setScaledContents(True)
+        label.setPixmap(QPixmap("ui/textures/arrow.png"))
+
+        self.photo_window.show()
+        self.photo_window.raise_()
+        self.photo_window.activateWindow()
+
+        print(self.photo_window)
