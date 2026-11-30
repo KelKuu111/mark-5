@@ -161,6 +161,28 @@
     <string/>
    </property>
   </widget>
+  <widget class="QLabel" name="label_timer">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>-30</y>
+     <width>350</width>
+     <height>350</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string/>
+   </property>
+   <property name="pixmap">
+    <pixmap>textures/3.png</pixmap>
+   </property>
+  </widget>
+  <zorder>bg</zorder>
+  <zorder>msg_from</zorder>
+  <zorder>msg</zorder>
+  <zorder>label_timer</zorder>
+  <zorder>btn_ans_1</zorder>
+  <zorder>btn_ans_2</zorder>
  </widget>
  <resources/>
  <connections/>

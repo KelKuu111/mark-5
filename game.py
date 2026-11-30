@@ -4,7 +4,7 @@ from PyQt6 import uic
 from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox, QLabel
 from PyQt6.QtMultimedia import QSoundEffect
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtCore import QUrl
+from PyQt6.QtCore import QUrl, QTimer
 
 
 with open('json/replicas.json', 'r', encoding='utf-8') as f:
@@ -22,7 +22,7 @@ with open('json/tasks.json', 'r', encoding='utf-8') as f:
 with open('json/deep.json', 'r', encoding='utf-8') as f:
     DEEP = json.load(f)
 
-STATES = {'Спокоен': 80, 'Напряжён': 90, 'Встревожен': 110, 'Охвачен паникой': 140, 'Объятый паникой': 150}
+STATES = {'Спокоен': 80, 'Напряжён': 90, 'Встревожен': 110, 'Охвачен паникой': 140, 'Объятый паникой': 165, 'ПСИХОЗ': 200}
 BASE_PRESSURE = {'1': 114, '2': 118, '3': 120, '4': 115}
 
 
@@ -52,7 +52,7 @@ class GameWindow(QWidget):
 
         self._done_events = set()
         self.player_name = player_name
-        self.stage = "1"
+        self.stage = "30"
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
@@ -81,6 +81,7 @@ class GameWindow(QWidget):
         self.bg_sound.setLoopCount(999999)
 
         self.deep_5.setVisible(False)
+        self.text_window.label_timer.setVisible(False)
 
         self.btn_human_1.clicked.connect(self.human)
         self.btn_human_2.clicked.connect(self.human)
@@ -138,6 +139,8 @@ class GameWindow(QWidget):
 
     def message(self):
         self.click_sound.play()
+
+        self.run_message_event()
 
         btn = self.sender()
         char_id = btn.objectName()[-1]
@@ -324,12 +327,30 @@ class GameWindow(QWidget):
         for char_id, d in current.items():
             self.depth[char_id] = d
 
+    def show_next(self, pixmaps, index, label, stage):
+        if self.stage != stage:
+            return
+        
+        if index >= len(pixmaps):
+            return
+
+        if index == len(pixmaps) - 1:
+            QTimer.singleShot(1250, self.event_33)
+        
+        label.setPixmap(pixmaps[index])
+        QTimer.singleShot(2500, lambda: self.show_next(pixmaps, index + 1, label, stage))
+
     def run_stage_event(self):
         if self.stage in self._done_events:
             return
         self._done_events.add(self.stage)
 
         event = getattr(self, f'event_stage_{self.stage}', None)
+        if event is not None:
+            event()
+
+    def run_message_event(self):
+        event = getattr(self, f'event_message_stage_{self.stage}', None)
         if event is not None:
             event()
 
@@ -342,22 +363,65 @@ class GameWindow(QWidget):
         self.deep_5.setVisible(False)
 
     def event_stage_17(self):
+        self.btn_human_3.setEnabled(False)
         self.deep_3.setVisible(False)
         self.pressure['3'] = 'Error'
         self.pulse['3'] = 'Error'
+        self.refresh_human()
+
+    def event_stage_29(self):
+        self.btn_human_2.setEnabled(False)
+        self.pressure['2'] = 'Error'
+        self.pulse['2'] = 'Error'
+        self.refresh_human()
 
     def event_stage_31(self):
         self.photo_window = QWidget()
         self.photo_window.setWindowTitle("Фото")
         self.photo_window.resize(500, 350)
+        self.photo_window.setMaximumSize(500, 350)
+        self.photo_window.setMinimumSize(500, 350)
 
-        label = QLabel(self.photo_window)
-        label.setGeometry(0, 0, 500, 350)
-        label.setScaledContents(True)
-        label.setPixmap(QPixmap("ui/textures/arrow.png"))
+        self.photo_window.label = QLabel(self.photo_window)
+        self.photo_window.label.setGeometry(0, 0, 500, 350)
+        self.photo_window.label.setScaledContents(True)
+        self.photo_window.label.setPixmap(QPixmap("ui/textures/arrow.png"))
 
         self.photo_window.show()
         self.photo_window.raise_()
         self.photo_window.activateWindow()
 
         print(self.photo_window)
+
+    def event_stage_32a(self):
+        self.photo_window.label.setPixmap(QPixmap("ui/textures/rope.png"))
+        self.photo_window.show()
+        self.photo_window.raise_()
+
+    def event_message_stage_33(self):
+        self.bg_sound.setVolume(self.bg_sound.volume() / 2)
+
+        self.heartbeat = QSoundEffect()
+        self.heartbeat.setSource(QUrl.fromLocalFile("sfx/heartbeat.wav"))
+        self.heartbeat.setVolume(1.5)
+        self.heartbeat.play()
+
+        pixmaps = [
+            QPixmap("ui/textures/3.png"),
+            QPixmap("ui/textures/2.png"),
+            QPixmap("ui/textures/1.png")
+        ]
+        self.text_window.label_timer.setVisible(True)
+        self.show_next(pixmaps, 0, self.text_window.label_timer, self.stage)
+
+    def event_33(self):
+        self.text_window.btn_ans_1.click()
+        self.text_window.label_timer.setVisible(False)
+
+    def event_stage_34A(self):
+        self.text_window.label_timer.setVisible(False)
+        self.heartbeat.stop()
+        self.btn_human_1.setEnabled(False)
+        self.pressure['1'] = 'Error'
+        self.pulse['1'] = 'Error'
+        self.refresh_human()
