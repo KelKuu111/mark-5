@@ -22,7 +22,7 @@ with open('json/tasks.json', 'r', encoding='utf-8') as f:
 with open('json/deep.json', 'r', encoding='utf-8') as f:
     DEEP = json.load(f)
 
-STATES = {'Спокоен': 80, 'Напряжён': 90, 'Встревожен': 110, 'Охвачен паникой': 140, 'Объятый паникой': 165, 'ПСИХОЗ': 200}
+STATES = {'Спокоен': 80, 'Напряжён': 90, 'Встревожен': 110, 'Охвачен паникой': 140, 'Объятый паникой': 200}
 BASE_PRESSURE = {'1': 114, '2': 118, '3': 120, '4': 115}
 
 
@@ -52,11 +52,12 @@ class GameWindow(QWidget):
 
         self._done_events = set()
         self.player_name = player_name
-        self.stage = "30"
+        self.stage = "1"
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
         self.pressure = copy.deepcopy(BASE_PRESSURE)
+        self.flag_hidden = [False, False]
         ###########################################
         self.current_stage.setText(self.stage)
         ###########################################
@@ -393,12 +394,16 @@ class GameWindow(QWidget):
 
         print(self.photo_window)
 
+    def event_stage_32(self):
+        self.photo_window.hide()
+
     def event_stage_32a(self):
         self.photo_window.label.setPixmap(QPixmap("ui/textures/rope.png"))
         self.photo_window.show()
         self.photo_window.raise_()
 
     def event_message_stage_33(self):
+        self.photo_window.hide()
         self.bg_sound.setVolume(self.bg_sound.volume() / 2)
 
         self.heartbeat = QSoundEffect()
@@ -425,3 +430,29 @@ class GameWindow(QWidget):
         self.pressure['1'] = 'Error'
         self.pulse['1'] = 'Error'
         self.refresh_human()
+
+    def event_stage_37A(self):
+        self.deep_5.setVisible(True)
+        self.deep_5_up(125)
+        QTimer.singleShot(2000, self.btn_text_4.click)
+
+    def deep_5_up(self, end):
+        if end == 0:
+            self.flag_hidden[0] = True
+            print('1', self.flag_hidden, all(self.flag_hidden))
+            if all(self.flag_hidden):
+                self.deep_5_up(166)
+                self.flag_hidden = [False, False]
+            return
+        g = self.deep_5.geometry()
+        x, y, w, h = g.x(), g.y(), g.width(), g.height()
+        y -= 1
+        self.deep_5.setGeometry(x, y, w, h)
+        QTimer.singleShot(10, lambda: self.deep_5_up(end - 1))
+
+    def event_stage_38A(self):
+        self.flag_hidden[1] = True
+        print('2', self.flag_hidden, all(self.flag_hidden))
+        if all(self.flag_hidden):
+            self.deep_5_up(166)
+            self.flag_hidden = [False, False]
