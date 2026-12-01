@@ -311,22 +311,6 @@
     </size>
    </property>
   </widget>
-  <widget class="QLabel" name="current_stage">
-   <property name="geometry">
-    <rect>
-     <x>180</x>
-     <y>10</y>
-     <width>61</width>
-     <height>61</height>
-    </rect>
-   </property>
-   <property name="styleSheet">
-    <string notr="true">color: white</string>
-   </property>
-   <property name="text">
-    <string>TextLabel</string>
-   </property>
-  </widget>
   <widget class="QLabel" name="task_label">
    <property name="geometry">
     <rect>
@@ -365,7 +349,7 @@
     <string/>
    </property>
    <property name="alignment">
-    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+    <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignTop</set>
    </property>
    <property name="wordWrap">
     <bool>true</bool>
@@ -497,7 +481,6 @@
   <zorder>btn_text_4</zorder>
   <zorder>btn_text_3</zorder>
   <zorder>btn_info</zorder>
-  <zorder>current_stage</zorder>
   <zorder>task_label</zorder>
   <zorder>current_tasks_label</zorder>
   <zorder>task_label_2</zorder>

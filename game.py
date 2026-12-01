@@ -156,8 +156,6 @@ class GameWindow(QWidget):
         if save_data is not None:
             self._restore_after_load(save_data)
 
-        self.current_stage.setText(self.stage)
-
         self.save_game()
 
     def _apply_save_data(self, data):
@@ -193,7 +191,6 @@ class GameWindow(QWidget):
         self.update_depth()
         self.refresh_human()
         self.update_tasks()
-        self.current_stage.setText(self.stage)
 
     def save_game(self):
         if self.stage not in SAVE_STAGES:
@@ -323,8 +320,6 @@ class GameWindow(QWidget):
             self.update_depth()
             self.refresh_human()
 
-            self.current_stage.setText(self.stage)
-
             if REPLICAS.get(self.stage, {}).get("SKIP"):
                 return self.update_stage(REPLICAS[self.stage]["SKIP"])
 
@@ -342,8 +337,6 @@ class GameWindow(QWidget):
             self.update_pulse()
             self.update_depth()
             self.refresh_human()
-
-        self.current_stage.setText(self.stage)
 
         if REPLICAS.get(self.stage, {}).get("SKIP"):
             return self.update_stage()
@@ -476,6 +469,8 @@ class GameWindow(QWidget):
             return
 
         for idx in current_deep:
+            if current_deep[idx] == 0:
+                continue
             current = getattr(self, f'deep_{idx}')
             g = current.geometry()
             x, y, w, h = g.x(), g.y(), g.width(), g.height()
