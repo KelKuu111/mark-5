@@ -1,3 +1,4 @@
+from random import *
 import copy
 import json
 from PyQt6 import uic
@@ -52,7 +53,7 @@ class GameWindow(QWidget):
 
         self._done_events = set()
         self.player_name = player_name
-        self.stage = "1"
+        self.stage = "30"
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
@@ -80,6 +81,10 @@ class GameWindow(QWidget):
         self.bg_sound.setSource(QUrl.fromLocalFile("sfx/background.wav"))
         self.bg_sound.setVolume(0.05)
         self.bg_sound.setLoopCount(999999)
+
+        self.countdown = QSoundEffect()
+        self.countdown.setSource(QUrl.fromLocalFile("sfx/countdown.wav"))
+        self.countdown.setVolume(0.7)
 
         self.deep_5.setVisible(False)
         self.text_window.label_timer.setVisible(False)
@@ -115,6 +120,7 @@ class GameWindow(QWidget):
         self.bg_sound.setVolume(0.05 * music / 100)
         self.show_btn_sound.setVolume(0.3 * sfx / 100)
         self.click_sound.setVolume(0.5 * sfx / 100)
+        self.countdown.setVolume(0.7 * sfx / 100)
 
 
     def confirm_exit(self):
@@ -128,6 +134,8 @@ class GameWindow(QWidget):
 
         if reply == QMessageBox.StandardButton.Yes:
             self.bg_sound.stop()
+            if self.stage in ["37A", "38A"]:
+                self.countdown.stop()
             self.main_menu.show()
             self.hide()
             self.close_dialogs()
@@ -422,6 +430,7 @@ class GameWindow(QWidget):
     def event_33(self):
         self.text_window.btn_ans_1.click()
         self.text_window.label_timer.setVisible(False)
+        self.bg_sound.setVolume(self.bg_sound.volume() * 2)
 
     def event_stage_34A(self):
         self.text_window.label_timer.setVisible(False)
@@ -432,27 +441,60 @@ class GameWindow(QWidget):
         self.refresh_human()
 
     def event_stage_37A(self):
-        self.deep_5.setVisible(True)
-        self.deep_5_up(125)
-        QTimer.singleShot(2000, self.btn_text_4.click)
+        self.bg_sound.stop()
+        self.countdown.play()
 
-    def deep_5_up(self, end):
+        self.deep_5.setVisible(True)
+        self.deep_5_up(125, 100)
+        QTimer.singleShot(2000, self.btn_text_4.click)
+        QTimer.singleShot(6000, self.event_click_check)
+
+    def event_click_check(self):
+        if self.flag_hidden[1] == False:
+            self.text_window.btn_ans_1.click()
+
+    def deep_5_up(self, end, speed):
         if end == 0:
             self.flag_hidden[0] = True
-            print('1', self.flag_hidden, all(self.flag_hidden))
             if all(self.flag_hidden):
-                self.deep_5_up(166)
+                self.deep_5_up(166, 36)
                 self.flag_hidden = [False, False]
             return
+        
+        if end % 20 == 0:
+            g = self.geometry()
+            x, y, w, h = g.x(), g.y(), g.width(), g.height()
+            self.fill_human(f'{randint(1, 4)}')
+            self.statistic_window.show()
+            x = randint(x - 200, x + w // 3 - 400)
+            y = randint(y, h)
+            self.statistic_window.setGeometry(x, y, 400, 300)
+            self.statistic_window.raise_()
+
+        current = getattr(self, f'btn_human_{randint(1, 4)}')
+        g = current.geometry()
+        x, y, w, h = g.x(), g.y(), g.width(), g.height()
+        x += randint(-3, 3)
+        y += randint(-3, 3)
+        current.setGeometry(x, y, w, h)
+
+        g = self.btn_info.geometry()
+        x, y, w, h = g.x(), g.y(), g.width(), g.height()
+        x += randint(-3, 3)
+        y += randint(-3, 3)
+        self.btn_info.setGeometry(x, y, w, h)
+        
         g = self.deep_5.geometry()
         x, y, w, h = g.x(), g.y(), g.width(), g.height()
         y -= 1
         self.deep_5.setGeometry(x, y, w, h)
-        QTimer.singleShot(10, lambda: self.deep_5_up(end - 1))
+        QTimer.singleShot(speed, lambda: self.deep_5_up(end - 1, speed))
+
+        if self.deep_5.geometry().y() == 160:
+            print(1)
 
     def event_stage_38A(self):
         self.flag_hidden[1] = True
-        print('2', self.flag_hidden, all(self.flag_hidden))
         if all(self.flag_hidden):
-            self.deep_5_up(166)
+            self.deep_5_up(166, 36)
             self.flag_hidden = [False, False]
