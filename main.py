@@ -3,12 +3,13 @@ from PyQt6 import uic
 from PyQt6.QtWidgets import QWidget, QApplication, QMessageBox
 from game import GameWindow
 from database import init_db, has_save, load_save, delete_all_saves
+from paths import resource_path
 
 
 class SettingsWindow(QWidget):
     def __init__(self):
         super().__init__()
-        uic.loadUi('ui/settings.ui', self)
+        uic.loadUi(resource_path('ui/settings.ui'), self)
         self.btn_settings_exit.clicked.connect(self.hide)
         self.slider_music.setRange(0, 100)
         self.slider_music.setValue(100)
@@ -19,7 +20,7 @@ class SettingsWindow(QWidget):
 class MainMenu(QWidget):
     def __init__(self):
         super().__init__()
-        uic.loadUi('ui/main_menu.ui', self)
+        uic.loadUi(resource_path('ui/main_menu.ui'), self)
 
         self.game_window = None
         self.settings_window = SettingsWindow()

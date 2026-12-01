@@ -1,7 +1,10 @@
 import sqlite3
 import json
+import os
 
-DB_PATH = "saves.db"
+from paths import app_dir
+
+DB_PATH = os.path.join(app_dir(), "saves.db")
 
 
 def get_connection():

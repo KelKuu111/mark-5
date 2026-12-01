@@ -6,24 +6,28 @@ from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox, QLabel, QGraphicsOpac
 from PyQt6.QtMultimedia import QSoundEffect
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtCore import QUrl, QTimer, QPropertyAnimation, QEasingCurve
+from paths import resource_path
 
 from database import create_save, update_save
 
 
-with open('json/replicas.json', 'r', encoding='utf-8') as f:
+with open(resource_path('json/replicas.json'), 'r', encoding='utf-8') as f:
     REPLICAS = json.load(f)
 
-with open('json/characters.json', 'r', encoding='utf-8') as f:
+with open(resource_path('json/characters.json'), 'r', encoding='utf-8') as f:
     CHARACTERS = json.load(f)
 
-with open('json/health.json', 'r', encoding='utf-8') as f:
+with open(resource_path('json/health.json'), 'r', encoding='utf-8') as f:
     HEALTH_STAGES = json.load(f)
 
-with open('json/tasks.json', 'r', encoding='utf-8') as f:
+with open(resource_path('json/tasks.json'), 'r', encoding='utf-8') as f:
     TASKS = json.load(f)
 
-with open('json/deep.json', 'r', encoding='utf-8') as f:
+with open(resource_path('json/deep.json'), 'r', encoding='utf-8') as f:
     DEEP = json.load(f)
+
+with open(resource_path('json/timers.json'), 'r', encoding='utf-8') as f:
+    TIMERS = json.load(f)
 
 STATES = {'Спокоен': 80, 'Напряжён': 90, 'Встревожен': 110, 'Охвачен паникой': 140, 'Объятый паникой': 200}
 BASE_PRESSURE = {'1': 114, '2': 118, '3': 120, '4': 115}
@@ -34,25 +38,25 @@ SAVE_STAGES = {"1", "2", "7", "10", "15", "20", "27", "30", "33"}
 class HumanStatisticWindow(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        uic.loadUi('ui/human_statistic.ui', self)
+        uic.loadUi(resource_path('ui/human_statistic.ui'), self)
 
 
 class TextWindow(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        uic.loadUi('ui/text_window.ui', self)
+        uic.loadUi(resource_path('ui/text_window.ui'), self)
 
 
 class InfoWindow(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        uic.loadUi('ui/info_window.ui', self)
+        uic.loadUi(resource_path('ui/info_window.ui'), self)
 
 
 class GameWindow(QWidget):
     def __init__(self, main_window=None, player_name="", save_data=None):
         super().__init__()
-        uic.loadUi('ui/game_window.ui', self)
+        uic.loadUi(resource_path('ui/game_window.ui'), self)
 
         self._done_events = set()
         self.player_name = player_name
@@ -66,6 +70,7 @@ class GameWindow(QWidget):
         self._alive = {'1': True, '2': True, '3': True, '4': True}
         self._hidden_msg_buttons = set()
         self._active = True
+        self._transition_pending = False
 
         self.main_menu = main_window
 
@@ -74,28 +79,28 @@ class GameWindow(QWidget):
         self.info_window = InfoWindow(self)
 
         self.click_sound = QSoundEffect()
-        self.click_sound.setSource(QUrl.fromLocalFile("sfx/click.wav"))
+        self.click_sound.setSource(QUrl.fromLocalFile(resource_path("sfx/click.wav")))
         self.click_sound.setVolume(0.5)
 
         self.show_btn_sound = QSoundEffect()
-        self.show_btn_sound.setSource(QUrl.fromLocalFile("sfx/alert.wav"))
+        self.show_btn_sound.setSource(QUrl.fromLocalFile(resource_path("sfx/alert.wav")))
         self.show_btn_sound.setVolume(0.3)
 
         self.bg_sound = QSoundEffect()
-        self.bg_sound.setSource(QUrl.fromLocalFile("sfx/background.wav"))
+        self.bg_sound.setSource(QUrl.fromLocalFile(resource_path("sfx/background.wav")))
         self.bg_sound.setVolume(0.05)
         self.bg_sound.setLoopCount(999999)
 
         self.heartbeat = QSoundEffect()
-        self.heartbeat.setSource(QUrl.fromLocalFile("sfx/heartbeat.wav"))
+        self.heartbeat.setSource(QUrl.fromLocalFile(resource_path("sfx/heartbeat.wav")))
         self.heartbeat.setVolume(1.0)
 
         self.countdown = QSoundEffect()
-        self.countdown.setSource(QUrl.fromLocalFile("sfx/countdown.wav"))
+        self.countdown.setSource(QUrl.fromLocalFile(resource_path("sfx/countdown.wav")))
         self.countdown.setVolume(0.2)
 
         self.ending_sound = QSoundEffect()
-        self.ending_sound.setSource(QUrl.fromLocalFile("sfx/bad-ending.wav"))
+        self.ending_sound.setSource(QUrl.fromLocalFile(resource_path("sfx/bad-ending.wav")))
         self.ending_sound.setVolume(0.5)
         self.ending_sound.setLoopCount(999999)
 
@@ -108,7 +113,7 @@ class GameWindow(QWidget):
         self.ending_window.black = QLabel(self.ending_window)
         self.ending_window.black.setGeometry(0, 0, 750, 525)
         self.ending_window.black.setScaledContents(True)
-        self.ending_window.black.setPixmap(QPixmap("ui/textures/black.png"))
+        self.ending_window.black.setPixmap(QPixmap(resource_path("ui/textures/black.png")))
 
         self.ending_window.label = QLabel(self.ending_window)
         self.ending_window.label.setGeometry(0, 0, 750, 525)
@@ -288,6 +293,8 @@ class GameWindow(QWidget):
         self.text_window.show()
 
         if data.get("choices") is not None:
+            delay = 0 if getattr(self, "_auto_click", False) else TIMERS.get(self.stage, 0)
+            self._schedule_stage_advance(delay=delay)
             self.text_window.btn_ans_1.setText(data["choices"][0]["text"])
             self.text_window.btn_ans_2.setText(data["choices"][1]["text"])
             self.text_window.btn_ans_1.setVisible(True)
@@ -296,7 +303,7 @@ class GameWindow(QWidget):
         else:
             btn.hide()
             self._hidden_msg_buttons.add(btn.objectName())
-            self.update_stage()
+            self._schedule_stage_advance()
 
     def update_stage(self, next_stage=None):
         if next_stage in ("39A", "39K") and self.stage in ("39A", "39K"):
@@ -344,6 +351,9 @@ class GameWindow(QWidget):
         self.save_game()
 
     def on_choice(self):
+        if self._transition_pending:
+            return
+
         self.text_window.btn_ans_1.setVisible(False)
         self.text_window.btn_ans_2.setVisible(False)
 
@@ -352,7 +362,29 @@ class GameWindow(QWidget):
         self._hidden_msg_buttons.add(self.current_msg_btn[0].objectName())
         next_stage = self.current_msg_btn[1]["choices"][btn_idx].get("next")
         self.text_window.close()
-        self.update_stage(next_stage)
+
+        delay = 0 if getattr(self, "_auto_click", False) else TIMERS.get(self.stage, 0)
+        self._schedule_stage_advance(next_stage, delay)
+
+    def _schedule_stage_advance(self, next_stage=None, delay=None):
+        if self._transition_pending:
+            return
+        if delay is None:
+            delay = TIMERS.get(self.stage, 0)
+
+        if delay <= 0:
+            self.update_stage(next_stage)
+            return
+
+        self._transition_pending = True
+
+        def _advance():
+            if not self._active:
+                return
+            self._transition_pending = False
+            self.update_stage(next_stage)
+
+        QTimer.singleShot(delay, _advance)
 
     def show_buttons_for_stage(self):
         stage_data = REPLICAS.get(self.stage, {})
@@ -518,7 +550,7 @@ class GameWindow(QWidget):
         self.photo_window.label = QLabel(self.photo_window)
         self.photo_window.label.setGeometry(0, 0, 500, 350)
         self.photo_window.label.setScaledContents(True)
-        self.photo_window.label.setPixmap(QPixmap("ui/textures/arrow.png"))
+        self.photo_window.label.setPixmap(QPixmap(resource_path("ui/textures/arrow.png")))
 
         self.photo_window.show()
         self.photo_window.raise_()
@@ -530,7 +562,7 @@ class GameWindow(QWidget):
 
     def event_stage_32a(self):
         if hasattr(self, 'photo_window'):
-            self.photo_window.label.setPixmap(QPixmap("ui/textures/rope.png"))
+            self.photo_window.label.setPixmap(QPixmap(resource_path("ui/textures/rope.png")))
             self.photo_window.show()
             self.photo_window.raise_()
 
@@ -542,9 +574,9 @@ class GameWindow(QWidget):
         self.heartbeat.play()
 
         pixmaps = [
-            QPixmap("ui/textures/3.png"),
-            QPixmap("ui/textures/2.png"),
-            QPixmap("ui/textures/1.png")
+            QPixmap(resource_path("ui/textures/3.png")),
+            QPixmap(resource_path("ui/textures/2.png")),
+            QPixmap(resource_path("ui/textures/1.png"))
         ]
         self.text_window.label_timer.setVisible(True)
         self.show_next(pixmaps, 0, self.text_window.label_timer, self.stage)
@@ -552,9 +584,16 @@ class GameWindow(QWidget):
     def event_33(self):
         if not self._active:
             return
+        self._auto_click = True
         self.text_window.btn_ans_1.click()
+        self._auto_click = False
         self.text_window.label_timer.setVisible(False)
         self.bg_sound.setVolume(self.bg_sound.volume() * 2)
+
+    def _auto_click_text(self, idx):
+        self._auto_click = True
+        getattr(self, f"btn_text_{idx}").click()
+        self._auto_click = False
 
     def event_stage_34A(self):
         self.text_window.label_timer.setVisible(False)
@@ -568,6 +607,8 @@ class GameWindow(QWidget):
     def event_stage_37A(self):
         self.bg_sound.stop()
         self.countdown.play()
+
+        QTimer.singleShot(2000, lambda: self._auto_click_text(4))
 
         self.deep_5.setVisible(True)
         self.deep_5_up_A(125, 100)
@@ -640,7 +681,7 @@ class GameWindow(QWidget):
         QTimer.singleShot(15000, self.event_stage_39A_1)
 
     def event_stage_39A_1(self):
-        self.ending_window.label.setPixmap(QPixmap("ui/textures/artem.png"))
+        self.ending_window.label.setPixmap(QPixmap(resource_path("ui/textures/artem.png")))
 
         self.fade_effect = QGraphicsOpacityEffect(self.ending_window.label)
         self.ending_window.label.setGraphicsEffect(self.fade_effect)
@@ -732,7 +773,7 @@ class GameWindow(QWidget):
         QTimer.singleShot(15000, self.event_stage_39K_1)
 
     def event_stage_39K_1(self):
-        self.ending_window.label.setPixmap(QPixmap("ui/textures/seeho.png"))
+        self.ending_window.label.setPixmap(QPixmap(resource_path("ui/textures/seeho.png")))
 
         self.fade_effect = QGraphicsOpacityEffect(self.ending_window.label)
         self.ending_window.label.setGraphicsEffect(self.fade_effect)
