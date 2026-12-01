@@ -167,6 +167,9 @@
    <property name="pixmap">
     <pixmap>textures/3.png</pixmap>
    </property>
+   <property name="alignment">
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+   </property>
   </widget>
   <zorder>bg</zorder>
   <zorder>msg_from</zorder>
