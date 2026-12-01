@@ -41,7 +41,7 @@
     </font>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: white</string>
+    <string notr="true">color: black</string>
    </property>
    <property name="text">
     <string>Сохранить и выйти</string>
@@ -71,7 +71,7 @@
     <string notr="true">font: bold; color: black;</string>
    </property>
    <property name="text">
-    <string>Календарь</string>
+    <string/>
    </property>
   </widget>
   <widget class="QLabel" name="question">
@@ -91,9 +91,6 @@
    </property>
    <property name="text">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#000000;&quot;&gt;Как вас зовут?&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignmentFlag::AlignCenter</set>
    </property>
    <property name="wordWrap">
     <bool>false</bool>
@@ -127,25 +124,6 @@
     <bool>true</bool>
    </property>
   </widget>
-  <widget class="QSlider" name="slider_music">
-   <property name="geometry">
-    <rect>
-     <x>150</x>
-     <y>110</y>
-     <width>231</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="font">
-    <font>
-     <family>Courier New</family>
-     <bold>true</bold>
-    </font>
-   </property>
-   <property name="orientation">
-    <enum>Qt::Orientation::Horizontal</enum>
-   </property>
-  </widget>
   <widget class="QLabel" name="sfx_label_1">
    <property name="geometry">
     <rect>
@@ -170,9 +148,6 @@
    </property>
    <property name="scaledContents">
     <bool>true</bool>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignmentFlag::AlignCenter</set>
    </property>
   </widget>
   <widget class="QLabel" name="sfx_label_2">
@@ -200,8 +175,18 @@
    <property name="scaledContents">
     <bool>true</bool>
    </property>
-   <property name="alignment">
-    <set>Qt::AlignmentFlag::AlignCenter</set>
+  </widget>
+  <widget class="QSlider" name="slider_music">
+   <property name="geometry">
+    <rect>
+     <x>150</x>
+     <y>110</y>
+     <width>231</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="orientation">
+    <enum>Qt::Horizontal</enum>
    </property>
   </widget>
   <widget class="QSlider" name="slider_sfx">
@@ -213,23 +198,17 @@
      <height>20</height>
     </rect>
    </property>
-   <property name="font">
-    <font>
-     <family>Courier New</family>
-     <bold>true</bold>
-    </font>
-   </property>
    <property name="orientation">
-    <enum>Qt::Orientation::Horizontal</enum>
+    <enum>Qt::Horizontal</enum>
    </property>
   </widget>
   <zorder>bg</zorder>
   <zorder>btn_settings_exit</zorder>
   <zorder>edit_name</zorder>
   <zorder>question</zorder>
-  <zorder>slider_music</zorder>
   <zorder>sfx_label_1</zorder>
   <zorder>sfx_label_2</zorder>
+  <zorder>slider_music</zorder>
   <zorder>slider_sfx</zorder>
  </widget>
  <resources/>

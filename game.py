@@ -71,6 +71,7 @@ class GameWindow(QWidget):
         self._hidden_msg_buttons = set()
         self._active = True
         self._transition_pending = False
+        self._auto_click = False
 
         self.main_menu = main_window
 
@@ -229,6 +230,7 @@ class GameWindow(QWidget):
 
     def shutdown(self):
         self._active = False
+        self._transition_pending = False
         self.bg_sound.stop()
         self.countdown.stop()
         self.heartbeat.stop()
@@ -254,6 +256,7 @@ class GameWindow(QWidget):
 
         if reply == QMessageBox.StandardButton.Yes:
             self._active = False
+            self._transition_pending = False
             self.bg_sound.stop()
             self.countdown.stop()
             self.heartbeat.stop()
@@ -293,8 +296,6 @@ class GameWindow(QWidget):
         self.text_window.show()
 
         if data.get("choices") is not None:
-            delay = 0 if getattr(self, "_auto_click", False) else TIMERS.get(self.stage, 0)
-            self._schedule_stage_advance(delay=delay)
             self.text_window.btn_ans_1.setText(data["choices"][0]["text"])
             self.text_window.btn_ans_2.setText(data["choices"][1]["text"])
             self.text_window.btn_ans_1.setVisible(True)
@@ -363,13 +364,14 @@ class GameWindow(QWidget):
         next_stage = self.current_msg_btn[1]["choices"][btn_idx].get("next")
         self.text_window.close()
 
-        delay = 0 if getattr(self, "_auto_click", False) else TIMERS.get(self.stage, 0)
-        self._schedule_stage_advance(next_stage, delay)
+        self._schedule_stage_advance(next_stage)
 
     def _schedule_stage_advance(self, next_stage=None, delay=None):
         if self._transition_pending:
             return
-        if delay is None:
+        if self._auto_click:
+            delay = 0
+        elif delay is None:
             delay = TIMERS.get(self.stage, 0)
 
         if delay <= 0:
@@ -608,18 +610,18 @@ class GameWindow(QWidget):
         self.bg_sound.stop()
         self.countdown.play()
 
-        QTimer.singleShot(2000, lambda: self._auto_click_text(4))
-
         self.deep_5.setVisible(True)
         self.deep_5_up_A(125, 100)
-        QTimer.singleShot(2000, self.btn_text_4.click)
+        QTimer.singleShot(2000, lambda: self._auto_click_text(4))
         QTimer.singleShot(6000, self.event_click_check)
 
     def event_click_check(self):
         if not self._active:
             return
         if self.flag_hidden[1] == False:
+            self._auto_click = True
             self.text_window.btn_ans_1.click()
+            self._auto_click = False
 
     def deep_5_up_A(self, end, speed):
         if not self._active:
@@ -710,7 +712,7 @@ class GameWindow(QWidget):
 
         self.deep_5.setVisible(True)
         self.deep_5_up_K(125, 100)
-        QTimer.singleShot(2000, self.btn_text_1.click)
+        QTimer.singleShot(2000, lambda: self._auto_click_text(1))
         QTimer.singleShot(6000, self.event_click_check)
 
     def deep_5_up_K(self, end, speed):
