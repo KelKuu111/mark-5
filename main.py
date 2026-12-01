@@ -26,8 +26,8 @@ class MainMenu(QWidget):
         self.btn_play.clicked.connect(self.start_game)
         self.btn_settings.clicked.connect(self.settings)
         self.btn_exit.clicked.connect(self.exit)
-        self.settings_window.slider_music.valueChanged.connect(self.on_music_volume)
-        self.settings_window.slider_sfx.valueChanged.connect(self.on_music_volume)
+        self.settings_window.slider_music.valueChanged.connect(self.on_volume_changed)
+        self.settings_window.slider_sfx.valueChanged.connect(self.on_volume_changed)
 
     def start_game(self):
         player_name = self.settings_window.edit_name.text()
@@ -61,7 +61,7 @@ class MainMenu(QWidget):
         self.settings_window.raise_()
         self.settings_window.activateWindow()
 
-    def on_music_volume(self):
+    def on_volume_changed(self):
         if self.game_window is not None:
             music = self.settings_window.slider_music.value()
             sfx = self.settings_window.slider_sfx.value()

@@ -53,7 +53,7 @@ class GameWindow(QWidget):
 
         self._done_events = set()
         self.player_name = player_name
-        self.stage = "1"
+        self.stage = "30"
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
@@ -81,6 +81,10 @@ class GameWindow(QWidget):
         self.bg_sound.setSource(QUrl.fromLocalFile("sfx/background.wav"))
         self.bg_sound.setVolume(0.05)
         self.bg_sound.setLoopCount(999999)
+
+        self.heartbeat = QSoundEffect()
+        self.heartbeat.setSource(QUrl.fromLocalFile("sfx/heartbeat.wav"))
+        self.heartbeat.setVolume(1.0)
 
         self.countdown = QSoundEffect()
         self.countdown.setSource(QUrl.fromLocalFile("sfx/countdown.wav"))
@@ -142,6 +146,7 @@ class GameWindow(QWidget):
         self.click_sound.setVolume(0.5 * sfx / 100)
         self.countdown.setVolume(0.2 * sfx / 100)
         self.ending_sound.setVolume(0.5 * music / 100)
+        self.heartbeat.setVolume(1.0 * sfx / 100)
 
 
     def confirm_exit(self):
@@ -155,22 +160,24 @@ class GameWindow(QWidget):
 
         if reply == QMessageBox.StandardButton.Yes:
             self.bg_sound.stop()
-            if self.stage in ["37A", "38A"]:
+            if self.stage in ["37A", "38A", "37K", "38K"]:
                 self.countdown.stop()
             self.main_menu.show()
             self.hide()
             self.close_dialogs()
 
     def close_dialogs(self):
+        if hasattr(self, 'photo_window') and self.photo_window.isVisible():
+            self.photo_window.close()
         if self.text_window.isVisible():
             self.text_window.close()
         if self.statistic_window.isVisible():
             self.statistic_window.close()
+        if self.info_window.isVisible():
+            self.info_window.close()
 
     def message(self):
         self.click_sound.play()
-
-        self.run_message_event()
 
         btn = self.sender()
         char_id = btn.objectName()[-1]
@@ -180,6 +187,7 @@ class GameWindow(QWidget):
         if data is None:
             return
 
+        self.run_message_event()
         self.text_window.btn_ans_1.setVisible(False)
         self.text_window.btn_ans_2.setVisible(False)
 
@@ -199,6 +207,8 @@ class GameWindow(QWidget):
             self.update_stage()
 
     def update_stage(self, next_stage=None):
+        if next_stage in ("39A", "39K") and self.stage in ("39A", "39K"):
+            return
         any_visible = any(
             getattr(self, f'btn_text_{i}').isVisible() for i in range(1, 5)
         )
@@ -435,9 +445,6 @@ class GameWindow(QWidget):
         self.photo_window.hide()
         self.bg_sound.setVolume(self.bg_sound.volume() / 2)
 
-        self.heartbeat = QSoundEffect()
-        self.heartbeat.setSource(QUrl.fromLocalFile("sfx/heartbeat.wav"))
-        self.heartbeat.setVolume(1.5)
         self.heartbeat.play()
 
         pixmaps = [
@@ -453,6 +460,8 @@ class GameWindow(QWidget):
         self.text_window.label_timer.setVisible(False)
         self.bg_sound.setVolume(self.bg_sound.volume() * 2)
 
+    # <><><><><><> Артём выжил <><><><><><>
+
     def event_stage_34A(self):
         self.text_window.label_timer.setVisible(False)
         self.heartbeat.stop()
@@ -466,7 +475,7 @@ class GameWindow(QWidget):
         self.countdown.play()
 
         self.deep_5.setVisible(True)
-        self.deep_5_up(125, 100)
+        self.deep_5_up_A(125, 100)
         QTimer.singleShot(2000, self.btn_text_4.click)
         QTimer.singleShot(6000, self.event_click_check)
 
@@ -474,11 +483,14 @@ class GameWindow(QWidget):
         if self.flag_hidden[1] == False:
             self.text_window.btn_ans_1.click()
 
-    def deep_5_up(self, end, speed):
+    def deep_5_up_A(self, end, speed):
+        if self.deep_5.geometry().y() <= 119:
+            self.update_stage("39A")
+            return
         if end == 0:
             self.flag_hidden[0] = True
             if all(self.flag_hidden):
-                self.deep_5_up(166, 36)
+                self.deep_5_up_A(166, 36)
                 self.flag_hidden = [False, False]
             return
         
@@ -511,18 +523,16 @@ class GameWindow(QWidget):
         self.deep_5.setGeometry(x, y, w, h)
 
         self.current_tasks_label.setText(f'Оно приближается к Вам.\n{(y - 119) * 110 // 17}')
-        QTimer.singleShot(speed, lambda: self.deep_5_up(end - 1, speed))
-
-        if self.deep_5.geometry().y() == 119:
-            self.update_stage("39A")
+        QTimer.singleShot(speed, lambda: self.deep_5_up_A(end - 1, speed))
 
     def event_stage_38A(self):
         self.flag_hidden[1] = True
         if all(self.flag_hidden):
-            self.deep_5_up(166, 36)
+            self.deep_5_up_A(166, 36)
             self.flag_hidden = [False, False]
 
     def event_stage_39A(self):
+        self.statistic_window.hide()
         self.ending_window.show()
         self.hide()
         QTimer.singleShot(7000, self.ending_sound.play)
@@ -530,6 +540,95 @@ class GameWindow(QWidget):
 
     def event_stage_39A_1(self):
         self.ending_window.label.setPixmap(QPixmap("ui/textures/artem.png"))
+
+        self.fade_effect = QGraphicsOpacityEffect(self.ending_window.label)
+        self.ending_window.label.setGraphicsEffect(self.fade_effect)
+
+        self.fade_anim = QPropertyAnimation(self.fade_effect, b"opacity")
+        self.fade_anim.setDuration(15000)
+        self.fade_anim.setStartValue(0.0)
+        self.fade_anim.setEndValue(1.0)
+        self.fade_anim.setEasingCurve(QEasingCurve.Type.InOutQuad)
+        self.fade_anim.start()
+
+        self.ending_window.show()
+
+    # <><><><><><> Командир выжил <><><><><><>
+
+    def event_stage_34K(self):
+        self.text_window.label_timer.setVisible(False)
+        self.heartbeat.stop()
+        self.btn_human_4.setEnabled(False)
+        self.pressure['4'] = 'Error'
+        self.pulse['4'] = 'Error'
+        self.refresh_human()
+
+    def event_stage_37K(self):
+        self.bg_sound.stop()
+        self.countdown.play()
+
+        self.deep_5.setVisible(True)
+        self.deep_5_up_K(125, 100)
+        QTimer.singleShot(2000, self.btn_text_1.click)
+        QTimer.singleShot(6000, self.event_click_check)
+
+    def deep_5_up_K(self, end, speed):
+        if self.deep_5.geometry().y() <= 119:
+            self.update_stage("39K")
+            return
+        if end == 0:
+            self.flag_hidden[0] = True
+            if all(self.flag_hidden):
+                self.deep_5_up_K(166, 36)
+                self.flag_hidden = [False, False]
+            return
+        
+        if end % 20 == 0:
+            g = self.geometry()
+            x, y, w, h = g.x(), g.y(), g.width(), g.height()
+            self.fill_human(f'{randint(1, 4)}')
+            self.statistic_window.show()
+            x = randint(x - 200, x + w // 3 - 400)
+            y = randint(y, h)
+            self.statistic_window.setGeometry(x, y, 400, 300)
+            self.statistic_window.raise_()
+
+        current = getattr(self, f'btn_human_{randint(1, 4)}')
+        g = current.geometry()
+        x, y, w, h = g.x(), g.y(), g.width(), g.height()
+        x += randint(-3, 3)
+        y += randint(-3, 3)
+        current.setGeometry(x, y, w, h)
+
+        g = self.btn_info.geometry()
+        x, y, w, h = g.x(), g.y(), g.width(), g.height()
+        x += randint(-3, 3)
+        y += randint(-3, 3)
+        self.btn_info.setGeometry(x, y, w, h)
+        
+        g = self.deep_5.geometry()
+        x, y, w, h = g.x(), g.y(), g.width(), g.height()
+        y -= 1
+        self.deep_5.setGeometry(x, y, w, h)
+
+        self.current_tasks_label.setText(f'Оно приближается к Вам.\n{(y - 119) * 110 // 17}')
+        QTimer.singleShot(speed, lambda: self.deep_5_up_K(end - 1, speed))
+
+    def event_stage_38K(self):
+        self.flag_hidden[1] = True
+        if all(self.flag_hidden):
+            self.deep_5_up_K(166, 36)
+            self.flag_hidden = [False, False]
+
+    def event_stage_39K(self):
+        self.statistic_window.hide()
+        self.ending_window.show()
+        self.hide()
+        QTimer.singleShot(7000, self.ending_sound.play)
+        QTimer.singleShot(15000, self.event_stage_39K_1)
+
+    def event_stage_39K_1(self):
+        self.ending_window.label.setPixmap(QPixmap("ui/textures/seeho.png"))
 
         self.fade_effect = QGraphicsOpacityEffect(self.ending_window.label)
         self.ending_window.label.setGraphicsEffect(self.fade_effect)
