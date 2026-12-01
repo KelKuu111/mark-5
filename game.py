@@ -53,7 +53,7 @@ class GameWindow(QWidget):
 
         self._done_events = set()
         self.player_name = player_name
-        self.stage = "30"
+        self.stage = "1"
         self.current_human_id = None
         self.pulse = {'1': 73, '2': 68, '3': 80, '4': 90}
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
