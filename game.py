@@ -7,6 +7,8 @@ from PyQt6.QtMultimedia import QSoundEffect
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtCore import QUrl, QTimer, QPropertyAnimation, QEasingCurve
 
+from database import create_save, update_save
+
 
 with open('json/replicas.json', 'r', encoding='utf-8') as f:
     REPLICAS = json.load(f)
@@ -25,6 +27,8 @@ with open('json/deep.json', 'r', encoding='utf-8') as f:
 
 STATES = {'Спокоен': 80, 'Напряжён': 90, 'Встревожен': 110, 'Охвачен паникой': 140, 'Объятый паникой': 200}
 BASE_PRESSURE = {'1': 114, '2': 118, '3': 120, '4': 115}
+
+SAVE_STAGES = {"1", "2", "7", "10", "15", "20", "27", "30", "33"}
 
 
 class HumanStatisticWindow(QDialog):
@@ -46,7 +50,7 @@ class InfoWindow(QDialog):
 
 
 class GameWindow(QWidget):
-    def __init__(self, main_window=None, player_name=""):
+    def __init__(self, main_window=None, player_name="", save_data=None):
         super().__init__()
         uic.loadUi('ui/game_window.ui', self)
         print('Игра запущена!')
@@ -59,10 +63,11 @@ class GameWindow(QWidget):
         self.depth = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
         self.pressure = copy.deepcopy(BASE_PRESSURE)
         self.flag_hidden = [False, False]
-        ###########################################
-        self.current_stage.setText(self.stage)
-        ###########################################
-        
+        self.save_id = None
+        self._alive = {'1': True, '2': True, '3': True, '4': True}
+        self._hidden_msg_buttons = set()
+        self._active = True
+
         self.main_menu = main_window
 
         self.statistic_window = HumanStatisticWindow(self)
@@ -135,10 +140,96 @@ class GameWindow(QWidget):
         self.health_text = self.statistic_window.health.text()
         self.info_text = self.info_window.info_text.text()
 
+        if save_data is not None:
+            self._apply_save_data(save_data)
+
         self.health = {}
         self.apply_health_stages()
         self.update_tasks()
         self.information()
+
+        if save_data is not None:
+            self._restore_after_load(save_data)
+
+        self.current_stage.setText(self.stage)
+
+        self.save_game()
+
+    def _apply_save_data(self, data):
+        self.save_id = data["save_id"]
+        self.player_name = data["player_name"]
+        self.stage = data["stage"]
+        self.current_human_id = data["current_human_id"]
+        self.flag_hidden = data["flag_hidden"]
+        self._done_events = set(data["done_events"])
+        self._hidden_msg_buttons = set(data["hidden_btns"])
+
+        for cid in data["pulse"]:
+            self.pulse[cid] = data["pulse"][cid]
+            self.pressure[cid] = data["pressure"][cid]
+            self.depth[cid] = data["depth"][cid]
+            self._alive[cid] = data["alive"][cid]
+
+    def _restore_after_load(self, data):
+        self.deep_5.setVisible(data["deep_5_visible"])
+
+        for cid, alive in data["alive"].items():
+            if not alive:
+                btn = getattr(self, f"btn_human_{cid}")
+                btn.setEnabled(False)
+                if cid == "3":
+                    self.deep_3.setVisible(False)
+
+        self.show_buttons_for_stage()
+        for name in self._hidden_msg_buttons:
+            getattr(self, name).hide()
+
+        self.update_deep()
+        self.update_depth()
+        self.refresh_human()
+        self.update_tasks()
+        self.current_stage.setText(self.stage)
+
+    def save_game(self):
+        if self.stage not in SAVE_STAGES:
+            return
+
+        if self.save_id is None:
+            self.save_id = create_save(
+                player_name=self.player_name,
+                stage=self.stage,
+                pulse=self.pulse,
+                pressure=self.pressure,
+                depth=self.depth,
+                alive_flags=self._alive,
+                current_human_id=self.current_human_id,
+                deep_5_visible=self.deep_5.isVisible(),
+                flag_hidden=self.flag_hidden,
+                done_events=self._done_events,
+                hidden_btns=self._hidden_msg_buttons,
+            )
+        else:
+            update_save(
+                self.save_id,
+                stage=self.stage,
+                current_human_id=self.current_human_id,
+                deep_5_visible=self.deep_5.isVisible(),
+                flag_hidden=self.flag_hidden,
+                done_events=self._done_events,
+                hidden_btns=self._hidden_msg_buttons,
+                pulse=self.pulse,
+                pressure=self.pressure,
+                depth=self.depth,
+                alive=self._alive,
+            )
+
+    def shutdown(self):
+        self._active = False
+        self.bg_sound.stop()
+        self.countdown.stop()
+        self.heartbeat.stop()
+        self.ending_sound.stop()
+        self.close_dialogs()
 
     def set_volume(self, music, sfx):
         self.bg_sound.setVolume(0.05 * music / 100)
@@ -147,7 +238,6 @@ class GameWindow(QWidget):
         self.countdown.setVolume(0.2 * sfx / 100)
         self.ending_sound.setVolume(0.5 * music / 100)
         self.heartbeat.setVolume(1.0 * sfx / 100)
-
 
     def confirm_exit(self):
         reply = QMessageBox.question(
@@ -159,9 +249,11 @@ class GameWindow(QWidget):
         )
 
         if reply == QMessageBox.StandardButton.Yes:
+            self._active = False
             self.bg_sound.stop()
-            if self.stage in ["37A", "38A", "37K", "38K"]:
-                self.countdown.stop()
+            self.countdown.stop()
+            self.heartbeat.stop()
+            self.ending_sound.stop()
             self.main_menu.show()
             self.hide()
             self.close_dialogs()
@@ -204,6 +296,7 @@ class GameWindow(QWidget):
             self.current_msg_btn = [btn, data]
         else:
             btn.hide()
+            self._hidden_msg_buttons.add(btn.objectName())
             self.update_stage()
 
     def update_stage(self, next_stage=None):
@@ -214,6 +307,7 @@ class GameWindow(QWidget):
         )
         if next_stage:
             self.stage = next_stage
+            self._hidden_msg_buttons = set()
             self.show_buttons_for_stage()
             self.apply_health_stages()
             self.update_tasks()
@@ -222,18 +316,18 @@ class GameWindow(QWidget):
             self.update_depth()
             self.refresh_human()
 
-            ###########################################
             self.current_stage.setText(self.stage)
-            ###########################################
-            
+
             if REPLICAS.get(self.stage, {}).get("SKIP"):
                 return self.update_stage(REPLICAS[self.stage]["SKIP"])
 
             self.run_stage_event()
+            self.save_game()
 
             return
         if not any_visible:
             self.stage = str(int(self.stage) + 1)
+            self._hidden_msg_buttons = set()
             self.show_buttons_for_stage()
             self.apply_health_stages()
             self.update_tasks()
@@ -242,14 +336,13 @@ class GameWindow(QWidget):
             self.update_depth()
             self.refresh_human()
 
-        ###########################################
         self.current_stage.setText(self.stage)
-        ###########################################
 
         if REPLICAS.get(self.stage, {}).get("SKIP"):
             return self.update_stage()
 
         self.run_stage_event()
+        self.save_game()
 
     def on_choice(self):
         self.text_window.btn_ans_1.setVisible(False)
@@ -257,6 +350,7 @@ class GameWindow(QWidget):
 
         btn_idx = int(self.sender().objectName()[-1]) - 1
         self.current_msg_btn[0].hide()
+        self._hidden_msg_buttons.add(self.current_msg_btn[0].objectName())
         next_stage = self.current_msg_btn[1]["choices"][btn_idx].get("next")
         self.text_window.close()
         self.update_stage(next_stage)
@@ -295,7 +389,6 @@ class GameWindow(QWidget):
         self.statistic_window.activateWindow()
 
     def fill_human(self, char_id):
-        # Основная Информация
         character = CHARACTERS[char_id]
         self.statistic_window.from_who.setText(character["name"])
 
@@ -309,7 +402,6 @@ class GameWindow(QWidget):
         changes = changes.replace('{bonus}', bonus)
         self.statistic_window.about.setText(changes)
 
-        # Здоровье
         changes = self.health_text
 
         for state in STATES:
@@ -368,15 +460,17 @@ class GameWindow(QWidget):
             self.depth[char_id] = d
 
     def show_next(self, pixmaps, index, label, stage):
+        if not self._active:
+            return
         if self.stage != stage:
             return
-        
+
         if index >= len(pixmaps):
             return
 
         if index == len(pixmaps) - 1:
             QTimer.singleShot(1250, self.event_33)
-        
+
         label.setPixmap(pixmaps[index])
         QTimer.singleShot(2500, lambda: self.show_next(pixmaps, index + 1, label, stage))
 
@@ -394,8 +488,6 @@ class GameWindow(QWidget):
         if event is not None:
             event()
 
-    # <><><><><><> EVENTS <><><><><><>
-
     def event_stage_12(self):
         self.deep_5.setVisible(True)
 
@@ -407,12 +499,14 @@ class GameWindow(QWidget):
         self.deep_3.setVisible(False)
         self.pressure['3'] = 'Error'
         self.pulse['3'] = 'Error'
+        self._alive['3'] = False
         self.refresh_human()
 
     def event_stage_29(self):
         self.btn_human_2.setEnabled(False)
         self.pressure['2'] = 'Error'
         self.pulse['2'] = 'Error'
+        self._alive['2'] = False
         self.refresh_human()
 
     def event_stage_31(self):
@@ -434,15 +528,18 @@ class GameWindow(QWidget):
         print(self.photo_window)
 
     def event_stage_32(self):
-        self.photo_window.hide()
+        if hasattr(self, 'photo_window'):
+            self.photo_window.hide()
 
     def event_stage_32a(self):
-        self.photo_window.label.setPixmap(QPixmap("ui/textures/rope.png"))
-        self.photo_window.show()
-        self.photo_window.raise_()
+        if hasattr(self, 'photo_window'):
+            self.photo_window.label.setPixmap(QPixmap("ui/textures/rope.png"))
+            self.photo_window.show()
+            self.photo_window.raise_()
 
     def event_message_stage_33(self):
-        self.photo_window.hide()
+        if hasattr(self, 'photo_window'):
+            self.photo_window.hide()
         self.bg_sound.setVolume(self.bg_sound.volume() / 2)
 
         self.heartbeat.play()
@@ -456,11 +553,11 @@ class GameWindow(QWidget):
         self.show_next(pixmaps, 0, self.text_window.label_timer, self.stage)
 
     def event_33(self):
+        if not self._active:
+            return
         self.text_window.btn_ans_1.click()
         self.text_window.label_timer.setVisible(False)
         self.bg_sound.setVolume(self.bg_sound.volume() * 2)
-
-    # <><><><><><> Артём выжил <><><><><><>
 
     def event_stage_34A(self):
         self.text_window.label_timer.setVisible(False)
@@ -468,6 +565,7 @@ class GameWindow(QWidget):
         self.btn_human_1.setEnabled(False)
         self.pressure['1'] = 'Error'
         self.pulse['1'] = 'Error'
+        self._alive['1'] = False
         self.refresh_human()
 
     def event_stage_37A(self):
@@ -480,10 +578,14 @@ class GameWindow(QWidget):
         QTimer.singleShot(6000, self.event_click_check)
 
     def event_click_check(self):
+        if not self._active:
+            return
         if self.flag_hidden[1] == False:
             self.text_window.btn_ans_1.click()
 
     def deep_5_up_A(self, end, speed):
+        if not self._active:
+            return
         if self.deep_5.geometry().y() <= 119:
             self.update_stage("39A")
             return
@@ -493,7 +595,7 @@ class GameWindow(QWidget):
                 self.deep_5_up_A(166, 36)
                 self.flag_hidden = [False, False]
             return
-        
+
         if end % 20 == 0:
             g = self.geometry()
             x, y, w, h = g.x(), g.y(), g.width(), g.height()
@@ -516,7 +618,7 @@ class GameWindow(QWidget):
         x += randint(-3, 3)
         y += randint(-3, 3)
         self.btn_info.setGeometry(x, y, w, h)
-        
+
         g = self.deep_5.geometry()
         x, y, w, h = g.x(), g.y(), g.width(), g.height()
         y -= 1
@@ -532,6 +634,8 @@ class GameWindow(QWidget):
             self.flag_hidden = [False, False]
 
     def event_stage_39A(self):
+        if not self._active:
+            return
         self.statistic_window.hide()
         self.ending_window.show()
         self.hide()
@@ -553,14 +657,13 @@ class GameWindow(QWidget):
 
         self.ending_window.show()
 
-    # <><><><><><> Командир выжил <><><><><><>
-
     def event_stage_34K(self):
         self.text_window.label_timer.setVisible(False)
         self.heartbeat.stop()
         self.btn_human_4.setEnabled(False)
         self.pressure['4'] = 'Error'
         self.pulse['4'] = 'Error'
+        self._alive['4'] = False
         self.refresh_human()
 
     def event_stage_37K(self):
@@ -573,6 +676,8 @@ class GameWindow(QWidget):
         QTimer.singleShot(6000, self.event_click_check)
 
     def deep_5_up_K(self, end, speed):
+        if not self._active:
+            return
         if self.deep_5.geometry().y() <= 119:
             self.update_stage("39K")
             return
@@ -582,7 +687,7 @@ class GameWindow(QWidget):
                 self.deep_5_up_K(166, 36)
                 self.flag_hidden = [False, False]
             return
-        
+
         if end % 20 == 0:
             g = self.geometry()
             x, y, w, h = g.x(), g.y(), g.width(), g.height()
@@ -605,7 +710,7 @@ class GameWindow(QWidget):
         x += randint(-3, 3)
         y += randint(-3, 3)
         self.btn_info.setGeometry(x, y, w, h)
-        
+
         g = self.deep_5.geometry()
         x, y, w, h = g.x(), g.y(), g.width(), g.height()
         y -= 1
@@ -621,6 +726,8 @@ class GameWindow(QWidget):
             self.flag_hidden = [False, False]
 
     def event_stage_39K(self):
+        if not self._active:
+            return
         self.statistic_window.hide()
         self.ending_window.show()
         self.hide()

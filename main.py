@@ -2,6 +2,7 @@ import sys
 from PyQt6 import uic
 from PyQt6.QtWidgets import QWidget, QApplication, QMessageBox
 from game import GameWindow
+from database import init_db, has_save, load_save, delete_all_saves
 
 
 class SettingsWindow(QWidget):
@@ -29,6 +30,19 @@ class MainMenu(QWidget):
         self.settings_window.slider_music.valueChanged.connect(self.on_volume_changed)
         self.settings_window.slider_sfx.valueChanged.connect(self.on_volume_changed)
 
+    def ask_save_choice(self):
+        box = QMessageBox(self)
+        box.setWindowTitle("Сохранение")
+        box.setText("Найдено сохранение. Что делаем?")
+        btn_continue = box.addButton("Продолжить", QMessageBox.ButtonRole.AcceptRole)
+        btn_new = box.addButton("Новая игра", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is btn_continue:
+            return True
+        if box.clickedButton() is btn_new:
+            return False
+        return None
+
     def start_game(self):
         player_name = self.settings_window.edit_name.text()
 
@@ -43,8 +57,24 @@ class MainMenu(QWidget):
             self.settings_window.edit_name.setFocus()
             return
 
-        if self.game_window is None:
-            self.game_window = GameWindow(self, player_name=player_name)
+        save_data = None
+        if has_save():
+            choice = self.ask_save_choice()
+            if choice is None:
+                return
+            if choice is True:
+                save_data = load_save()
+                if save_data is not None:
+                    player_name = save_data["player_name"]
+            else:
+                delete_all_saves()
+
+        if self.game_window is not None:
+            self.game_window.shutdown()
+            self.game_window.close()
+            self.game_window = None
+
+        self.game_window = GameWindow(self, player_name=player_name, save_data=save_data)
         self.game_window.bg_sound.play()
         self.game_window.player_name = player_name
 
@@ -73,6 +103,7 @@ class MainMenu(QWidget):
 
 
 if __name__ == '__main__':
+    init_db()
     app = QApplication(sys.argv)
     ex = MainMenu()
     ex.show()
