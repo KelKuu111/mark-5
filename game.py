@@ -53,7 +53,6 @@ class GameWindow(QWidget):
     def __init__(self, main_window=None, player_name="", save_data=None):
         super().__init__()
         uic.loadUi('ui/game_window.ui', self)
-        print('Игра запущена!')
 
         self._done_events = set()
         self.player_name = player_name
@@ -524,8 +523,6 @@ class GameWindow(QWidget):
         self.photo_window.show()
         self.photo_window.raise_()
         self.photo_window.activateWindow()
-
-        print(self.photo_window)
 
     def event_stage_32(self):
         if hasattr(self, 'photo_window'):

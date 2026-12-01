@@ -86,7 +86,6 @@ class MainMenu(QWidget):
         self.hide()
 
     def settings(self):
-        print('Вход в настройки')
         self.settings_window.show()
         self.settings_window.raise_()
         self.settings_window.activateWindow()
