@@ -84,7 +84,7 @@ class GameWindow(QWidget):
 
         self.countdown = QSoundEffect()
         self.countdown.setSource(QUrl.fromLocalFile("sfx/countdown.wav"))
-        self.countdown.setVolume(0.7)
+        self.countdown.setVolume(0.3)
 
         self.deep_5.setVisible(False)
         self.text_window.label_timer.setVisible(False)
@@ -120,7 +120,7 @@ class GameWindow(QWidget):
         self.bg_sound.setVolume(0.05 * music / 100)
         self.show_btn_sound.setVolume(0.3 * sfx / 100)
         self.click_sound.setVolume(0.5 * sfx / 100)
-        self.countdown.setVolume(0.7 * sfx / 100)
+        self.countdown.setVolume(0.3 * sfx / 100)
 
 
     def confirm_exit(self):
@@ -488,10 +488,12 @@ class GameWindow(QWidget):
         x, y, w, h = g.x(), g.y(), g.width(), g.height()
         y -= 1
         self.deep_5.setGeometry(x, y, w, h)
+
+        self.current_tasks_label.setText(f'Оно приближается к нам.\n{(y - 119) * 110 // 17}')
         QTimer.singleShot(speed, lambda: self.deep_5_up(end - 1, speed))
 
-        if self.deep_5.geometry().y() == 160:
-            print(1)
+        if self.deep_5.geometry().y() == 119:
+            exit()
 
     def event_stage_38A(self):
         self.flag_hidden[1] = True
