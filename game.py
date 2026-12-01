@@ -84,7 +84,7 @@ class GameWindow(QWidget):
 
         self.countdown = QSoundEffect()
         self.countdown.setSource(QUrl.fromLocalFile("sfx/countdown.wav"))
-        self.countdown.setVolume(0.3)
+        self.countdown.setVolume(0.2)
 
         self.deep_5.setVisible(False)
         self.text_window.label_timer.setVisible(False)
@@ -120,7 +120,7 @@ class GameWindow(QWidget):
         self.bg_sound.setVolume(0.05 * music / 100)
         self.show_btn_sound.setVolume(0.3 * sfx / 100)
         self.click_sound.setVolume(0.5 * sfx / 100)
-        self.countdown.setVolume(0.3 * sfx / 100)
+        self.countdown.setVolume(0.2 * sfx / 100)
 
 
     def confirm_exit(self):
