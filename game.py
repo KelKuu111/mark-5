@@ -489,7 +489,7 @@ class GameWindow(QWidget):
         y -= 1
         self.deep_5.setGeometry(x, y, w, h)
 
-        self.current_tasks_label.setText(f'Оно приближается к нам.\n{(y - 119) * 110 // 17}')
+        self.current_tasks_label.setText(f'Оно приближается к Вам.\n{(y - 119) * 110 // 17}')
         QTimer.singleShot(speed, lambda: self.deep_5_up(end - 1, speed))
 
         if self.deep_5.geometry().y() == 119:
