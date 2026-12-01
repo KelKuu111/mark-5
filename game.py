@@ -2,10 +2,10 @@ from random import *
 import copy
 import json
 from PyQt6 import uic
-from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox, QLabel
+from PyQt6.QtWidgets import QWidget, QDialog, QMessageBox, QLabel, QGraphicsOpacityEffect
 from PyQt6.QtMultimedia import QSoundEffect
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtCore import QUrl, QTimer
+from PyQt6.QtCore import QUrl, QTimer, QPropertyAnimation, QEasingCurve
 
 
 with open('json/replicas.json', 'r', encoding='utf-8') as f:
@@ -86,6 +86,26 @@ class GameWindow(QWidget):
         self.countdown.setSource(QUrl.fromLocalFile("sfx/countdown.wav"))
         self.countdown.setVolume(0.2)
 
+        self.ending_sound = QSoundEffect()
+        self.ending_sound.setSource(QUrl.fromLocalFile("sfx/bad-ending.wav"))
+        self.ending_sound.setVolume(0.5)
+        self.ending_sound.setLoopCount(999999)
+
+        self.ending_window = QWidget()
+        self.ending_window.setWindowTitle("...")
+        self.ending_window.resize(750, 525)
+        self.ending_window.setMaximumSize(750, 525)
+        self.ending_window.setMinimumSize(750, 525)
+
+        self.ending_window.black = QLabel(self.ending_window)
+        self.ending_window.black.setGeometry(0, 0, 750, 525)
+        self.ending_window.black.setScaledContents(True)
+        self.ending_window.black.setPixmap(QPixmap("ui/textures/black.png"))
+
+        self.ending_window.label = QLabel(self.ending_window)
+        self.ending_window.label.setGeometry(0, 0, 750, 525)
+        self.ending_window.label.setScaledContents(True)
+
         self.deep_5.setVisible(False)
         self.text_window.label_timer.setVisible(False)
 
@@ -121,6 +141,7 @@ class GameWindow(QWidget):
         self.show_btn_sound.setVolume(0.3 * sfx / 100)
         self.click_sound.setVolume(0.5 * sfx / 100)
         self.countdown.setVolume(0.2 * sfx / 100)
+        self.ending_sound.setVolume(0.5 * music / 100)
 
 
     def confirm_exit(self):
@@ -493,10 +514,31 @@ class GameWindow(QWidget):
         QTimer.singleShot(speed, lambda: self.deep_5_up(end - 1, speed))
 
         if self.deep_5.geometry().y() == 119:
-            exit()
+            self.update_stage("39A")
 
     def event_stage_38A(self):
         self.flag_hidden[1] = True
         if all(self.flag_hidden):
             self.deep_5_up(166, 36)
             self.flag_hidden = [False, False]
+
+    def event_stage_39A(self):
+        self.ending_window.show()
+        self.hide()
+        QTimer.singleShot(7000, self.ending_sound.play)
+        QTimer.singleShot(15000, self.event_stage_39A_1)
+
+    def event_stage_39A_1(self):
+        self.ending_window.label.setPixmap(QPixmap("ui/textures/artem.png"))
+
+        self.fade_effect = QGraphicsOpacityEffect(self.ending_window.label)
+        self.ending_window.label.setGraphicsEffect(self.fade_effect)
+
+        self.fade_anim = QPropertyAnimation(self.fade_effect, b"opacity")
+        self.fade_anim.setDuration(15000)
+        self.fade_anim.setStartValue(0.0)
+        self.fade_anim.setEndValue(1.0)
+        self.fade_anim.setEasingCurve(QEasingCurve.Type.InOutQuad)
+        self.fade_anim.start()
+
+        self.ending_window.show()
